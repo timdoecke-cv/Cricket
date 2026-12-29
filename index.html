@@ -166,8 +166,10 @@ const team=name=>{const t=TEAMS.find(t=>t[0].test(name||''));const col=t?t[2]:'#
 function inkFor(hex){const n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>160?'#0b1220':'#ffffff'}
 
 const AUS_VENUE=/australia|gabba|brisbane|sydney|melbourne|\bmcg\b|adelaide|perth|optus|hobart|bellerive|canberra|manuka|geelong|kardinia|launceston|carrara|gold coast|coffs|cairns|darwin|townsville|albury|mackay|marvel|docklands|scg|waca/i;
-const isBBL=m=>/big bash/i.test(m.name||'')&&!/women/i.test(m.name||'');
-const isAusTest=m=>(m.matchType||'').toLowerCase()==='test'&&AUS_VENUE.test(m.venue||'')&&!/women/i.test(m.name||'');
+const BBL_TEAM=/^(adelaide strikers|brisbane heat|hobart hurricanes|melbourne renegades|melbourne stars|perth scorchers|sydney sixers|sydney thunder)$/i;
+const women=m=>/women|\bw\b/i.test((m.name||'')+' '+(m.teams||[]).join(' '));
+const isBBL=m=>!women(m)&&(/big bash|\bbbl\b/i.test(m.name||'')||((m.teams||[]).length===2&&(m.teams||[]).every(t=>BBL_TEAM.test((t||'').trim()))));
+const isAusTest=m=>!women(m)&&(m.matchType||'').toLowerCase()==='test'&&(AUS_VENUE.test(m.venue||'')||(m.teams||[]).some(t=>/^australia$/i.test(t||'')));
 const isLive=m=>m.matchStarted&&!m.matchEnded;
 
 /* State */
@@ -190,6 +192,7 @@ function sortMatches(list){
 async function loadList(){
   let all=[];
   for(let off=0;off<50;off+=25){const d=await api('currentMatches',{offset:off});all=all.concat(d||[]);if(!d||d.length<25)break}
+  S.feedCount=all.length;S.feedNames=all.slice(0,12).map(m=>`${m.name} · ${m.matchType} · ${m.venue}`);
   S.matches=sortMatches(all.filter(m=>isBBL(m)||isAusTest(m)));
   S.listAt=Date.now();store.set('matches',S.matches);store.set('listAt',S.listAt);
 }
@@ -240,7 +243,7 @@ function render(){
   $('demo').innerHTML=S.demo?'<div class="demo">Sample data. Tap the gear and add your free API key for live scores.</div>':'';
   const m=cur();
   $('chips').innerHTML=S.matches.map(x=>{const a=team(x.teams?.[0]),b=team(x.teams?.[1]);return `<button class="chip${x===m?' on':''}" data-id="${esc(x.id)}">${isLive(x)?'<i class="dot"></i>':''}<i class="sw" style="background:${a.col}"></i>${esc(a.code)} v ${esc(b.code)}<i class="sw" style="background:${b.col}"></i>${isBBL(x)?'':' · Test'}</button>`}).join('');
-  if(!m){$('hero').innerHTML='';$('meta').innerHTML=S.err?`<span class="err">${esc(S.err)}</span>`:'';$('main').innerHTML=`<div class="empty">${S.busy?'Loading games…':'No BBL or Test games in Australia right now.'}</div>`;return}
+  if(!m){$('hero').innerHTML='';$('meta').innerHTML=S.err?`<span class="err">${esc(S.err)}</span>`:'';$('main').innerHTML=`<div class="empty">${S.busy?'Loading games…':'No BBL or Test games in Australia right now.'+(S.feedCount!=null?`<br><small>The feed has ${S.feedCount} games worldwide right now.</small><ul style="text-align:left;font-size:12px;margin-top:16px">${(S.feedNames||[]).map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'')}</div>`;return}
   const now=battingNow(m);
   const side=(t,cls)=>{const T=team(t);const inn=teamInnings(m,t);const bat=now&&now.startsWith((t||'').toLowerCase());
     const main=inn.length?inn.map(s=>`${s.r}${s.w<10?'/'+s.w:''}`).join(' &amp; '):(m.matchStarted?'–':'');

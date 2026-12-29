@@ -43,6 +43,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tname{font-weight:600;font-size:14px;opacity:.9;line-height:1.2}
 .big{font-size:52px;font-weight:800;line-height:1}
 .ov{font-size:15px;opacity:.85}
+.big.two{font-size:38px}
 .bat .big::after{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-left:6px;vertical-align:middle}
 .status{position:absolute;left:12px;right:12px;bottom:10px;background:rgba(0,0,0,.55);color:#fff;border-radius:10px;padding:6px 10px;font-size:14px;font-weight:600;text-align:center}
 .meta{display:flex;justify-content:space-between;gap:10px;padding:10px 16px;font-size:13px;color:var(--dim)}
@@ -173,7 +174,7 @@ const isAusTest=m=>!women(m)&&(m.matchType||'').toLowerCase()==='test'&&(AUS_VEN
 const isLive=m=>m.matchStarted&&!m.matchEnded;
 
 /* State */
-const S={key:store.get('key','')||DEFAULT_KEY,ivl:store.get('ivl2',300),tab:store.get('tab','live'),sel:null,matches:store.get('matches',[]),listAt:store.get('listAt',0),cards:store.get('cards',{}),ladder:store.get('ladder',null),updated:store.get('updated',0),info:store.get('info',null),series:store.get('series',null),inn:null,busy:false,err:'',demo:false,picked:false};
+const S={key:store.get('key','')||DEFAULT_KEY,ivl:store.get('ivl2',300),tab:store.get('tab','live'),sel:null,matches:store.get('matches',[]),listAt:store.get('listAt',0),cards:store.get('cards',{}),ladder:store.get('ladder',null),updated:store.get('updated',0),info:store.get('info',null),blockedUntil:store.get('blockedUntil',0),series:store.get('series',null),inn:null,busy:false,err:'',demo:false,picked:false};
 
 async function api(path,params={}){
   const u=new URL(API+path);u.searchParams.set('apikey',S.key);
@@ -239,11 +240,12 @@ const cur=()=>S.matches.find(m=>m.id===S.sel)||S.matches[0];
 async function refresh(force){
   if(S.busy)return;
   if(!S.key){loadDemo();render();return}
+  if(Date.now()<(S.blockedUntil||0)){render();return}
   S.demo=false;S.busy=true;S.err='';render();
   try{
     const now=Date.now();
     const m0=cur();
-    if(force||!S.matches.length||now-S.listAt>60*60000)await loadList();
+    if(!S.matches.length||now-S.listAt>60*60000)await loadList();
     for(const x of S.matches)if(!x.matchStarted&&Date.parse((x.dateTimeGMT||'')+'Z')<Date.now())x.matchStarted=true;
     S.matches=sortMatches(S.matches);
     if(!S.picked)S.sel=(S.matches[0]||{}).id;
@@ -251,7 +253,7 @@ async function refresh(force){
     if(m&&(m.matchStarted)){const c=S.cards[m.id];if(force||!c||(isLive(m)&&now-c._at>45000)||(!isLive(m)&&!c.matchEnded))await loadCard(m.id)}
     if(S.tab==='ladder'&&(force||!S.ladder||now-S.ladder.at>3*3600000))await loadLadder();
     S.updated=Date.now();store.set('updated',S.updated);
-  }catch(e){S.err=e.message==='Failed to fetch'?'No connection':e.message}
+  }catch(e){if(/block/i.test(e.message)){S.blockedUntil=Date.now()+15*60000;store.set('blockedUntil',S.blockedUntil)}S.err=e.message==='Failed to fetch'?'No connection':/block/i.test(e.message)?'':e.message}
   S.busy=false;render();
 }
 
@@ -275,10 +277,10 @@ function render(){
   const side=(t,cls)=>{const T=team(t);const inn=teamInnings(m,t);const bat=now&&now.startsWith((t||'').toLowerCase());
     const main=inn.length?inn.map(s=>`${s.r}${s.w<10?'/'+s.w:''}`).join(' &amp; '):(m.matchStarted?'–':'');
     const ov=inn.length?`(${esc(inn[inn.length-1].o)} ov)`:(m.matchStarted?'Yet to bat':'');
-    return `<div class="side ${cls}${bat?' bat':''}" style="background:${T.col};color:${T.ink}"><span class="code">${esc(T.code)}</span><span class="tname">${esc(t)}</span><span class="big">${main||'&nbsp;'}</span><span class="ov">${ov}</span></div>`};
+    return `<div class="side ${cls}${bat?' bat':''}" style="background:${T.col};color:${T.ink}"><span class="code">${esc(T.code)}</span><span class="tname">${esc(t)}</span><span class="big${inn.length>1?' two':''}">${main||'&nbsp;'}</span><span class="ov">${ov}</span></div>`};
   const status=m.matchStarted?m.status:`Starts ${when(m)}`;
   $('hero').innerHTML=`<div class="hero">${side(m.teams?.[0],'l')}${side(m.teams?.[1],'r')}<div class="status">${esc(status)}</div></div>`;
-  $('meta').innerHTML=`<span class="badge">${isLive(m)?'<i class="dot"></i>LIVE':m.matchEnded?'Result':'Upcoming'}</span><span>${S.err?`<span class="err">${esc(S.err)}</span> · `:''}Updated ${ago(S.updated)}${left()<=15?' · auto-refresh paused to save calls':left()<40?' · refreshing every 10 min to save calls':''}</span>`;
+  $('meta').innerHTML=`<span class="badge">${isLive(m)?'<i class="dot"></i>LIVE':m.matchEnded?'Result':'Upcoming'}</span><span>${S.err?`<span class="err">${esc(S.err)}</span> · `:''}Updated ${ago(S.updated)}${Date.now()<(S.blockedUntil||0)?` · feed paused ${Math.ceil((S.blockedUntil-Date.now())/60000)} min, showing last scores`:''}${left()<=15?' · auto-refresh paused to save calls':left()<40?' · refreshing every 10 min to save calls':''}</span>`;
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
   $('main').innerHTML=S.tab==='live'?liveView(m):S.tab==='card'?cardView(m):ladderView();
 }

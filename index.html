@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Summer Cricket</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cricket">
+<meta name="theme-color" content="#0b1220">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1220;--card:#141d30;--line:#24304a;--ink:#f2f5fa;--dim:#8d9ab3;--acc:#ffcd00;--live:#ff3b47}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.num,h1,h2,.big{font-family:"Barlow Condensed",system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:rgba(11,18,32,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:calc(env(safe-area-inset-top) + 8px) 16px 8px}
+.bar{display:flex;align-items:center;gap:10px}
+.bar h1{margin:0;font-size:22px;font-weight:800;flex:1}
+.icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--card)}
+.icon svg{width:20px;height:20px}
+.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600;white-space:nowrap}
+.chip.on{border-color:var(--ink)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--live);animation:pl 1.4s ease-in-out infinite}@keyframes pl{50%{opacity:.3}}
+.sw{width:10px;height:10px;border-radius:3px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1fr 1fr;min-height:200px;position:relative}
+.side{padding:18px 16px 44px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
+.side.r{text-align:right}
+.code{font:800 15px "Barlow Condensed";letter-spacing:.02em;opacity:.85}
+.tname{font-weight:600;font-size:14px;opacity:.9;line-height:1.2}
+.big{font-size:52px;font-weight:800;line-height:1}
+.ov{font-size:15px;opacity:.85}
+.bat .big::after{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-left:6px;vertical-align:middle}
+.status{position:absolute;left:12px;right:12px;bottom:10px;background:rgba(0,0,0,.55);color:#fff;border-radius:10px;padding:6px 10px;font-size:14px;font-weight:600;text-align:center}
+.meta{display:flex;justify-content:space-between;gap:10px;padding:10px 16px;font-size:13px;color:var(--dim)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ink)}
+.demo{margin:0 16px 4px;padding:8px 12px;border-radius:10px;background:#3a2d00;color:#ffe27a;font-size:14px}
+
+/* content */
+main{padding:4px 16px calc(96px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.card h2{margin:0 0 8px;font-size:18px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--bg);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font:800 28px "Barlow Condensed";line-height:1.1}
+.stat span{font-size:12px;color:var(--dim)}
+.need{font:700 20px "Barlow Condensed";margin-top:10px;text-align:center}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .n{flex:1;font-weight:600}
+.row .n small{display:block;font-weight:400;color:var(--dim);font-size:13px}
+.row .s{font:700 22px "Barlow Condensed"}
+.inns{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.inns:first-of-type{border-top:0}
+.inns b{font-family:"Barlow Condensed";font-size:19px}
+.info{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.info dt{color:var(--dim)}.info dd{margin:0}
+
+.seg{display:flex;gap:6px;overflow-x:auto;margin-top:12px;scrollbar-width:none}
+.seg button{flex:none;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600}
+.seg button.on{background:var(--ink);color:var(--bg)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:600;color:var(--dim);font-size:12px;text-align:right;padding:6px 4px}
+td{padding:8px 4px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+td:first-child small{display:block;color:var(--dim);font-size:12px}
+td.hi{font-weight:700}
+.pos{display:inline-grid;place-items:center;width:22px;color:var(--dim)}
+.cut td{border-top:2px dashed var(--acc)}
+.note{font-size:12px;color:var(--dim);margin-top:8px}
+.empty{text-align:center;color:var(--dim);padding:40px 10px}
+
+/* tab bar */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(3,1fr);background:rgba(11,18,32,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;font-size:12px;font-weight:600;color:var(--dim);min-height:48px}
+.tabs button.on{color:var(--ink)}
+.tabs svg{width:22px;height:22px}
+
+/* settings sheet */
+.sheet{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.6);display:none;align-items:flex-end}
+.sheet.open{display:flex}
+.panel{width:100%;max-width:720px;margin:0 auto;background:var(--card);border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+.panel h2{margin:0 0 6px;font-size:24px}
+.panel p{margin:6px 0;color:var(--dim);font-size:14px}
+.panel a{color:var(--acc)}
+label{display:block;font-size:13px;color:var(--dim);margin:14px 0 6px}
+input,select{width:100%;font:16px Barlow,sans-serif;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btns{display:flex;gap:10px;margin-top:16px}
+.btn{flex:1;min-height:48px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.err{color:#ff8a8a}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="bar">
+    <h1>Summer Cricket</h1>
+    <button class="icon" id="rf" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
+    <button class="icon" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+
+<div id="demo"></div>
+<section id="hero"></section>
+<div class="meta" id="meta"></div>
+<main id="main"></main>
+
+<nav class="tabs">
+  <button data-t="live" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7 7c3 2 3 8 0 10M17 7c-3 2-3 8 0 10"/></svg>Live</button>
+  <button data-t="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Scorecard</button>
+  <button data-t="ladder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 21V10M16 21V4M4 21h16M12 21v-7"/></svg>Ladder</button>
+</nav>
+
+<div class="sheet" id="sheet">
+  <div class="panel">
+    <h2>Settings</h2>
+    <p>Scores come from CricketData.org. Get a free API key at <a href="https://cricketdata.org/signup.aspx" target="_blank" rel="noopener">cricketdata.org</a>, then paste it here. It stays on this phone only.</p>
+    <label for="key">API key</label>
+    <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your key">
+    <label for="ivl">Auto-refresh while a game is live</label>
+    <select id="ivl">
+      <option value="60">Every minute</option>
+      <option value="120">Every 2 minutes</option>
+      <option value="180">Every 3 minutes</option>
+      <option value="300">Every 5 minutes</option>
+    </select>
+    <p id="hits"></p>
+    <div class="btns"><button class="btn ghost" id="close">Cancel</button><button class="btn" id="save">Save</button></div>
+  </div>
+</div>
+
+<script>
+{
+const API='https://api.cricapi.com/v1/';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('cr_'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('cr_'+k,JSON.stringify(v))}catch{}}};
+
+/* Team colours: [match, code, colour] */
+const TEAMS=[
+ [/strikers/i,'STR','#0097d7'],[/heat/i,'HEA','#00a99d'],[/hurricanes/i,'HUR','#5e2a84'],
+ [/renegades/i,'REN','#e2231a'],[/stars/i,'STA','#00a651'],[/scorchers/i,'SCO','#f47920'],
+ [/sixers/i,'SIX','#e4007c'],[/thunder/i,'THU','#a6ce39'],
+ [/^australia/i,'AUS','#ffcd00'],[/india/i,'IND','#1a5bb5'],[/england/i,'ENG','#1d2d5f'],
+ [/south africa/i,'SA','#007a4d'],[/new zealand/i,'NZ','#1b1b1b'],[/pakistan/i,'PAK','#0b5d2a'],
+ [/sri lanka/i,'SL','#12357a'],[/west indies/i,'WI','#7b0041'],[/bangladesh/i,'BAN','#006a4e'],
+ [/afghanistan/i,'AFG','#0066b3'],[/ireland/i,'IRE','#169b62'],[/zimbabwe/i,'ZIM','#c8102e']
+];
+const team=name=>{const t=TEAMS.find(t=>t[0].test(name||''));const col=t?t[2]:'#3a4660';return{name,code:t?t[1]:(name||'?').replace(/[^A-Za-z ]/g,'').split(' ').map(w=>w[0]).join('').slice(0,3).toUpperCase(),col,ink:inkFor(col)}};
+function inkFor(hex){const n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>160?'#0b1220':'#ffffff'}
+
+const AUS_VENUE=/australia|gabba|brisbane|sydney|melbourne|\bmcg\b|adelaide|perth|optus|hobart|bellerive|canberra|manuka|geelong|kardinia|launceston|carrara|gold coast|coffs|cairns|darwin|townsville|albury|mackay|marvel|docklands|scg|waca/i;
+const isBBL=m=>/big bash/i.test(m.name||'')&&!/women/i.test(m.name||'');
+const isAusTest=m=>(m.matchType||'').toLowerCase()==='test'&&AUS_VENUE.test(m.venue||'')&&!/women/i.test(m.name||'');
+const isLive=m=>m.matchStarted&&!m.matchEnded;
+
+/* State */
+const S={key:store.get('key',''),ivl:store.get('ivl',120),tab:store.get('tab','live'),sel:null,matches:store.get('matches',[]),listAt:store.get('listAt',0),cards:store.get('cards',{}),ladder:store.get('ladder',null),updated:store.get('updated',0),info:store.get('info',null),inn:null,busy:false,err:'',demo:false,picked:false};
+
+async function api(path,params={}){
+  const u=new URL(API+path);u.searchParams.set('apikey',S.key);
+  for(const k in params)u.searchParams.set(k,params[k]);
+  const r=await fetch(u);const j=await r.json();
+  if(j.info){S.info=j.info;store.set('info',j.info)}
+  if(j.status!=='success')throw new Error(j.reason||'Feed error');
+  return j.data;
+}
+
+function rank(m){return (isLive(m)?0:m.matchEnded?2:4)+(isBBL(m)?0:1)}
+function sortMatches(list){
+  return list.slice().sort((a,b)=>rank(a)-rank(b)||(rank(a)>=2&&rank(a)<4?(b.dateTimeGMT||'').localeCompare(a.dateTimeGMT||''):(a.dateTimeGMT||'').localeCompare(b.dateTimeGMT||'')));
+}
+
+async function loadList(){
+  let all=[];
+  for(let off=0;off<50;off+=25){const d=await api('currentMatches',{offset:off});all=all.concat(d||[]);if(!d||d.length<25)break}
+  S.matches=sortMatches(all.filter(m=>isBBL(m)||isAusTest(m)));
+  S.listAt=Date.now();store.set('matches',S.matches);store.set('listAt',S.listAt);
+}
+async function loadCard(id){
+  const d=await api('match_scorecard',{id});
+  d._at=Date.now();S.cards[id]=d;
+  const keep={};keep[id]=d;store.set('cards',keep);
+}
+async function loadLadder(){
+  let sid=(S.matches.find(isBBL)||{}).series_id;
+  if(!sid){const s=await api('series',{offset:0,search:'Big Bash'});const bbl=(s||[]).filter(x=>!/women/i.test(x.name)).sort((a,b)=>(b.startDate||'').localeCompare(a.startDate||''))[0];sid=bbl&&bbl.id}
+  if(!sid)throw new Error('No BBL season found');
+  const d=await api('series_points',{id:sid});
+  S.ladder={at:Date.now(),rows:d||[]};store.set('ladder',S.ladder);
+}
+
+const cur=()=>S.matches.find(m=>m.id===S.sel)||S.matches[0];
+
+async function refresh(force){
+  if(S.busy)return;
+  if(!S.key){loadDemo();render();return}
+  S.demo=false;S.busy=true;S.err='';render();
+  try{
+    const now=Date.now();
+    const m0=cur();
+    if(force||!S.matches.length||now-S.listAt>(m0&&isLive(m0)?10:5)*60000)await loadList();
+    if(!S.picked)S.sel=(S.matches[0]||{}).id;
+    const m=cur();
+    if(m&&(m.matchStarted)){const c=S.cards[m.id];if(force||!c||(isLive(m)&&now-c._at>45000)||(!isLive(m)&&!c.matchEnded))await loadCard(m.id)}
+    if(S.tab==='ladder'&&(force||!S.ladder||now-S.ladder.at>3*3600000))await loadLadder();
+    S.updated=Date.now();store.set('updated',S.updated);
+  }catch(e){S.err=e.message==='Failed to fetch'?'No connection':e.message}
+  S.busy=false;render();
+}
+
+/* Helpers */
+const balls=o=>{const [a,b]=String(o||0).split('.');return (+a||0)*6+(+b||0)};
+const rr=(r,o)=>{const b=balls(o);return b?(r/b*6).toFixed(2):'–'};
+function scoresFor(m){const c=S.cards[m.id];return (c&&c.score&&c.score.length?c.score:m.score)||[]}
+function teamInnings(m,name){return scoresFor(m).filter(s=>(s.inning||'').toLowerCase().startsWith((name||'').toLowerCase()))}
+function battingNow(m){const sc=scoresFor(m);if(!isLive(m)||!sc.length)return null;return (sc[sc.length-1].inning||'').toLowerCase()}
+const ago=t=>{if(!t)return 'never';const s=Math.round((Date.now()-t)/1000);return s<60?'just now':s<3600?Math.round(s/60)+' min ago':new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
+const when=m=>{const d=new Date((m.dateTimeGMT||'')+'Z');return isNaN(d)?(m.date||''):d.toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})};
+
+/* Render */
+function render(){
+  $('rf').classList.toggle('spin',S.busy);
+  $('demo').innerHTML=S.demo?'<div class="demo">Sample data. Tap the gear and add your free API key for live scores.</div>':'';
+  const m=cur();
+  $('chips').innerHTML=S.matches.map(x=>{const a=team(x.teams?.[0]),b=team(x.teams?.[1]);return `<button class="chip${x===m?' on':''}" data-id="${esc(x.id)}">${isLive(x)?'<i class="dot"></i>':''}<i class="sw" style="background:${a.col}"></i>${esc(a.code)} v ${esc(b.code)}<i class="sw" style="background:${b.col}"></i>${isBBL(x)?'':' · Test'}</button>`}).join('');
+  if(!m){$('hero').innerHTML='';$('meta').innerHTML=S.err?`<span class="err">${esc(S.err)}</span>`:'';$('main').innerHTML=`<div class="empty">${S.busy?'Loading games…':'No BBL or Test games in Australia right now.'}</div>`;return}
+  const now=battingNow(m);
+  const side=(t,cls)=>{const T=team(t);const inn=teamInnings(m,t);const bat=now&&now.startsWith((t||'').toLowerCase());
+    const main=inn.length?inn.map(s=>`${s.r}${s.w<10?'/'+s.w:''}`).join(' &amp; '):(m.matchStarted?'–':'');
+    const ov=inn.length?`(${esc(inn[inn.length-1].o)} ov)`:(m.matchStarted?'Yet to bat':'');
+    return `<div class="side ${cls}${bat?' bat':''}" style="background:${T.col};color:${T.ink}"><span class="code">${esc(T.code)}</span><span class="tname">${esc(t)}</span><span class="big">${main||'&nbsp;'}</span><span class="ov">${ov}</span></div>`};
+  const status=m.matchStarted?m.status:`Starts ${when(m)}`;
+  $('hero').innerHTML=`<div class="hero">${side(m.teams?.[0],'l')}${side(m.teams?.[1],'r')}<div class="status">${esc(status)}</div></div>`;
+  $('meta').innerHTML=`<span class="badge">${isLive(m)?'<i class="dot"></i>LIVE':m.matchEnded?'Result':'Upcoming'}</span><span>${S.err?`<span class="err">${esc(S.err)}</span> · `:''}Updated ${ago(S.updated)}</span>`;
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
+  $('main').innerHTML=S.tab==='live'?liveView(m):S.tab==='card'?cardView(m):ladderView();
+}
+
+function liveView(m){
+  const c=S.cards[m.id];const sc=scoresFor(m);let h='';
+  if(sc.length){
+    const last=sc[sc.length-1];const t20=(m.matchType||'').toLowerCase()==='t20';
+    let need='';const stats=[[last.r+'/'+last.w,'Score'],[last.o,'Overs'],[rr(last.r,last.o),'Run rate']];
+    if(t20&&sc.length>=2&&isLive(m)){const target=sc[0].r+1,left=120-balls(last.o),runs=target-last.r;
+      if(runs>0&&left>0){stats[2]=[(runs/left*6).toFixed(2),'Req. rate'];need=`Need ${runs} off ${left} balls`;stats.splice(2,0)}}
+    h+=`<div class="card"><h2>${esc((last.inning||'').replace(/ inning.*/i,''))}${isLive(m)?' batting':''}</h2><div class="stats">${stats.map(s=>`<div class="stat"><b>${esc(s[0])}</b><span>${s[1]}</span></div>`).join('')}</div>${need?`<div class="need">${esc(need)}</div>`:''}</div>`;
+  }
+  if(c&&c.scorecard&&c.scorecard.length&&isLive(m)){
+    const inn=c.scorecard[c.scorecard.length-1];
+    const bat=(inn.batting||[]).filter(b=>/not out|batting/i.test(b['dismissal-text']||'')||!(b['dismissal-text']));
+    if(bat.length)h+=`<div class="card"><h2>At the crease</h2>${bat.map(b=>`<div class="row"><div class="n">${esc(b.batsman?.name)}<small>${esc(b['4s']??0)} fours · ${esc(b['6s']??0)} sixes · SR ${esc(b.sr??'–')}</small></div><div class="s">${esc(b.r)}<span style="font-size:15px;opacity:.7"> (${esc(b.b)})</span></div></div>`).join('')}</div>`;
+    const bowl=(inn.bowling||[]).slice(-2).reverse();
+    if(bowl.length)h+=`<div class="card"><h2>Bowling</h2>${bowl.map(b=>`<div class="row"><div class="n">${esc(b.bowler?.name)}<small>${esc(b.o)} overs · econ ${esc(b.eco??'–')}</small></div><div class="s">${esc(b.w)}-${esc(b.r)}</div></div>`).join('')}<p class="note">Most recent bowlers used this innings.</p></div>`;
+  }
+  if(sc.length>1)h+=`<div class="card"><h2>Innings</h2>${sc.map(s=>`<div class="inns"><span>${esc(s.inning)}</span><b>${esc(s.r)}/${esc(s.w)} <span style="font-size:14px;opacity:.7">(${esc(s.o)})</span></b></div>`).join('')}</div>`;
+  const toss=c&&c.tossWinner?`${c.tossWinner} chose to ${c.tossChoice}`:'';
+  h+=`<div class="card"><h2>Match</h2><dl class="info"><dt>Match</dt><dd>${esc(m.name)}</dd><dt>Venue</dt><dd>${esc(m.venue)}</dd><dt>Start</dt><dd>${esc(when(m))}</dd>${toss?`<dt>Toss</dt><dd>${esc(toss)}</dd>`:''}</dl></div>`;
+  return h;
+}
+
+function cardView(m){
+  const c=S.cards[m.id];
+  if(!m.matchStarted)return '<div class="empty">Scorecard appears once the game starts.</div>';
+  if(!c||!c.scorecard||!c.scorecard.length)return `<div class="empty">${S.busy?'Loading scorecard…':'No scorecard yet.'}</div>`;
+  const n=c.scorecard.length;if(S.inn==null||S.inn>=n)S.inn=n-1;
+  const inn=c.scorecard[S.inn];const sc=(c.score||[])[S.inn];
+  let h=`<div class="seg">${c.scorecard.map((x,i)=>`<button data-inn="${i}" class="${i===S.inn?'on':''}">${esc((x.inning||'Innings '+(i+1)).replace(/ inning/i,' inns'))}</button>`).join('')}</div>`;
+  h+=`<div class="card"><h2>Batting${sc?` · ${esc(sc.r)}/${esc(sc.w)} (${esc(sc.o)})`:''}</h2><table><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead><tbody>${(inn.batting||[]).map(b=>`<tr><td>${esc(b.batsman?.name)}<small>${esc(b['dismissal-text']||'')}</small></td><td class="hi">${esc(b.r)}</td><td>${esc(b.b)}</td><td>${esc(b['4s'])}</td><td>${esc(b['6s'])}</td><td>${esc(b.sr)}</td></tr>`).join('')}</tbody></table></div>`;
+  h+=`<div class="card"><h2>Bowling</h2><table><thead><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>Econ</th></tr></thead><tbody>${(inn.bowling||[]).map(b=>`<tr><td>${esc(b.bowler?.name)}</td><td>${esc(b.o)}</td><td>${esc(b.m)}</td><td>${esc(b.r)}</td><td class="hi">${esc(b.w)}</td><td>${esc(b.eco)}</td></tr>`).join('')}</tbody></table></div>`;
+  return h;
+}
+
+function ladderView(){
+  if(!S.ladder)return `<div class="empty">${S.busy?'Loading ladder…':'Ladder not loaded yet. Tap refresh.'}</div>`;
+  const rows=S.ladder.rows.map(r=>({...r,pts:4*(+r.wins||0)+2*((+r.ties||0)+(+r.nr||0))})).sort((a,b)=>b.pts-a.pts||(+b.wins||0)-(+a.wins||0));
+  return `<div class="card"><h2>BBL ladder</h2><table><thead><tr><th>Team</th><th>P</th><th>W</th><th>L</th><th>NR</th><th>Pts</th></tr></thead><tbody>${rows.map((r,i)=>{const T=team(r.teamname);return `<tr class="${i===4?'cut':''}"><td><span class="pos">${i+1}</span><i class="sw" style="display:inline-block;background:${T.col};margin-right:8px"></i>${esc(T.code)}</td><td>${esc(r.matches)}</td><td>${esc(r.wins)}</td><td>${esc(r.loss)}</td><td>${esc((+r.nr||0)+(+r.ties||0))}</td><td class="hi">${r.pts}</td></tr>`}).join('')}</tbody></table><p class="note">Top 4 make the finals. Points worked out as 4 per win, 2 per tie or no result; the feed doesn't give net run rate, so ties on points are split by wins.</p></div>`;
+}
+
+/* Sample data so the app can be seen before a key is added */
+function loadDemo(){
+  S.demo=true;
+  const live={id:'demo1',name:'Sydney Sixers vs Sydney Thunder, Big Bash League (sample)',matchType:'t20',status:'Sydney Thunder need 41 runs in 27 balls',venue:'Sydney Cricket Ground, Sydney',dateTimeGMT:'2026-12-29T08:15:00',teams:['Sydney Sixers','Sydney Thunder'],score:[{r:176,w:6,o:20,inning:'Sydney Sixers Inning 1'},{r:136,w:4,o:15.3,inning:'Sydney Thunder Inning 1'}],series_id:'demo',matchStarted:true,matchEnded:false};
+  const test={id:'demo2',name:'Australia vs Visitors, 3rd Test (sample)',matchType:'test',status:'Day 2 – Australia lead by 62 runs',venue:'Melbourne Cricket Ground, Melbourne',dateTimeGMT:'2026-12-25T23:30:00',teams:['Australia','England'],score:[{r:284,w:10,o:88.4,inning:'England Inning 1'},{r:346,w:5,o:96,inning:'Australia Inning 1'}],matchStarted:true,matchEnded:false};
+  const next={id:'demo3',name:'Perth Scorchers vs Brisbane Heat, Big Bash League (sample)',matchType:'t20',status:'Match not started',venue:'Perth Stadium, Perth',dateTimeGMT:'2026-12-30T10:40:00',teams:['Perth Scorchers','Brisbane Heat'],score:[],matchStarted:false,matchEnded:false};
+  S.matches=[live,test,next];if(!S.picked)S.sel='demo1';
+  const bt=(n,r,b,f,s,d)=>({batsman:{name:n},r,b,'4s':f,'6s':s,sr:(r/b*100).toFixed(1),'dismissal-text':d});
+  const bw=(n,o,m,r,w)=>({bowler:{name:n},o,m,r,w,eco:(r/(balls(o)/6)).toFixed(2)});
+  S.cards={demo1:{tossWinner:'Sydney Thunder',tossChoice:'bowl',score:live.score,scorecard:[
+    {inning:'Sydney Sixers Inning 1',batting:[bt('J. Philippe',48,31,6,1,'c Sams b Green'),bt('M. Gilkes',22,17,3,0,'b Sangha'),bt('J. Vince',61,38,5,3,'c Davies b Sams'),bt('M. Henriques',19,14,1,1,'run out'),bt('D. Christian',9,6,0,1,'not out'),bt('S. Abbott',8,4,1,0,'not out')],bowling:[bw('D. Sams',4,0,34,1),bw('T. Sangha',4,0,29,1),bw('C. Green',4,0,38,1),bw('N. McAndrew',4,0,41,0),bw('G. Sandhu',4,0,31,0)]},
+    {inning:'Sydney Thunder Inning 1',batting:[bt('C. Bancroft',41,30,4,1,'c Vince b Dwarshuis'),bt('S. Billings',12,10,2,0,'lbw b Abbott'),bt('O. Davies',38,25,2,3,'not out'),bt('A. Hales',27,22,3,0,'c Philippe b Lyon'),bt('D. Sams',9,6,1,0,'b Abbott'),bt('N. McAndrew',2,2,0,0,'batting')],bowling:[bw('B. Dwarshuis',3.3,0,27,1),bw('S. Abbott',3,0,28,2),bw('N. Lyon',4,0,24,1),bw('T. Curran',3,0,31,0),bw('H. Kerr',2,0,22,0)]}]}};
+  S.ladder={at:Date.now(),rows:[['Perth Scorchers',5,4,1,0],['Sydney Sixers',5,3,1,1],['Hobart Hurricanes',5,3,2,0],['Brisbane Heat',5,3,2,0],['Melbourne Stars',5,2,2,1],['Adelaide Strikers',5,2,3,0],['Sydney Thunder',5,1,4,0],['Melbourne Renegades',5,1,4,0]].map(([teamname,matches,wins,loss,nr])=>({teamname,matches,wins,loss,nr,ties:0}))};
+  S.updated=Date.now();
+}
+
+/* Events */
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;S.sel=b.dataset.id;S.picked=true;S.inn=null;render();if(!S.demo)refresh()});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.t;store.set('tab',S.tab);render();if(!S.demo)refresh();window.scrollTo({top:0})});
+$('main').addEventListener('click',e=>{const b=e.target.closest('[data-inn]');if(b){S.inn=+b.dataset.inn;render()}});
+$('rf').addEventListener('click',()=>refresh(true));
+const openSheet=()=>{$('key').value=S.key;$('ivl').value=String(S.ivl);$('hits').textContent=S.info?`Feed calls used today: ${S.info.hitsToday} of ${S.info.hitsLimit}`:'';$('sheet').classList.add('open')};
+$('gear').addEventListener('click',openSheet);
+$('close').addEventListener('click',()=>$('sheet').classList.remove('open'));
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('sheet').classList.remove('open')});
+$('save').addEventListener('click',()=>{const k=$('key').value.trim();const changed=k!==S.key;S.key=k;S.ivl=+$('ivl').value;store.set('key',S.key);store.set('ivl',S.ivl);$('sheet').classList.remove('open');if(changed){S.matches=[];S.cards={};S.ladder=null;S.picked=false}refresh(changed)});
+
+/* Auto refresh: on open, on return to the app, and on a timer while a game is live */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-S.updated>30000)refresh()});
+setInterval(()=>{if(document.visibilityState!=='visible'||S.demo)return;const m=cur();if(m&&isLive(m)&&Date.now()-S.updated>=S.ivl*1000)refresh();else render()},15000);
+
+if(!S.key){loadDemo();render();if(!store.get('seen',false)){store.set('seen',true);openSheet()}}
+else{render();refresh()}
+}
+</script>
+</body>
+</html>

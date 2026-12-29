@@ -168,12 +168,12 @@ function inkFor(hex){const n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=
 const AUS_VENUE=/australia|gabba|brisbane|sydney|melbourne|\bmcg\b|adelaide|perth|optus|hobart|bellerive|canberra|manuka|geelong|kardinia|launceston|carrara|gold coast|coffs|cairns|darwin|townsville|albury|mackay|marvel|docklands|scg|waca/i;
 const BBL_TEAM=/^(adelaide strikers|brisbane heat|hobart hurricanes|melbourne renegades|melbourne stars|perth scorchers|sydney sixers|sydney thunder)$/i;
 const women=m=>/women|\bw\b/i.test((m.name||'')+' '+(m.teams||[]).join(' '));
-const isBBL=m=>!women(m)&&(/big bash|\bbbl\b/i.test(m.name||'')||((m.teams||[]).length===2&&(m.teams||[]).every(t=>BBL_TEAM.test((t||'').trim()))));
+const isBBL=m=>m._bbl||(!women(m)&&(/big bash|\bbbl\b/i.test(m.name||'')||((m.teams||[]).length===2&&(m.teams||[]).every(t=>BBL_TEAM.test((t||'').trim())))));
 const isAusTest=m=>!women(m)&&(m.matchType||'').toLowerCase()==='test'&&(AUS_VENUE.test(m.venue||'')||(m.teams||[]).some(t=>/^australia$/i.test(t||'')));
 const isLive=m=>m.matchStarted&&!m.matchEnded;
 
 /* State */
-const S={key:store.get('key',''),ivl:store.get('ivl',120),tab:store.get('tab','live'),sel:null,matches:store.get('matches',[]),listAt:store.get('listAt',0),cards:store.get('cards',{}),ladder:store.get('ladder',null),updated:store.get('updated',0),info:store.get('info',null),inn:null,busy:false,err:'',demo:false,picked:false};
+const S={key:store.get('key',''),ivl:store.get('ivl',120),tab:store.get('tab','live'),sel:null,matches:store.get('matches',[]),listAt:store.get('listAt',0),cards:store.get('cards',{}),ladder:store.get('ladder',null),updated:store.get('updated',0),info:store.get('info',null),series:store.get('series',null),inn:null,busy:false,err:'',demo:false,picked:false};
 
 async function api(path,params={}){
   const u=new URL(API+path);u.searchParams.set('apikey',S.key);
@@ -189,20 +189,43 @@ function sortMatches(list){
   return list.slice().sort((a,b)=>rank(a)-rank(b)||(rank(a)>=2&&rank(a)<4?(b.dateTimeGMT||'').localeCompare(a.dateTimeGMT||''):(a.dateTimeGMT||'').localeCompare(b.dateTimeGMT||'')));
 }
 
+/* Find this summer's BBL season and Australia's home Test series (cached 12 hours) */
+const daysAgo=d=>{const t=Date.parse(d);return isNaN(t)?1e9:(Date.now()-t)/864e5};
+async function loadSeries(){
+  const out={at:Date.now(),bbl:null,tests:[]};
+  const b=(await api('series',{offset:0,search:'Big Bash'}))||[];
+  const bbl=b.filter(x=>!/women/i.test(x.name)&&daysAgo(x.startDate)<150&&daysAgo(x.startDate)>-30).sort((a,c)=>(c.startDate||'').localeCompare(a.startDate||''))[0];
+  if(bbl)out.bbl={id:bbl.id,name:bbl.name};
+  try{
+    const t=(await api('series',{offset:0,search:'Australia'}))||[];
+    out.tests=t.filter(x=>!/women|under|u19|\ba\b/i.test(x.name)&&(+x.test>0||/test/i.test(x.name))&&/tour of australia|^australia v|in australia/i.test(x.name)&&daysAgo(x.startDate)<120&&daysAgo(x.startDate)>-30).map(x=>({id:x.id,name:x.name})).slice(0,2);
+  }catch(e){}
+  S.series=out;store.set('series',out);
+}
 async function loadList(){
-  let all=[];
-  for(let off=0;off<50;off+=25){const d=await api('currentMatches',{offset:off});all=all.concat(d||[]);if(!d||d.length<25)break}
-  S.feedCount=all.length;S.feedNames=all.slice(0,12).map(m=>`${m.name} · ${m.matchType} · ${m.venue}`);
-  S.matches=sortMatches(all.filter(m=>isBBL(m)||isAusTest(m)));
+  if(!S.series||Date.now()-S.series.at>12*3600000||(!S.series.bbl&&!S.series.tests.length))await loadSeries();
+  const all=[];
+  const take=async(s,bbl)=>{const d=await api('series_info',{id:s.id});for(const m of (d&&d.matchList)||[]){if(!bbl&&(m.matchType||'').toLowerCase()!=='test')continue;m._bbl=bbl;m.series_id=s.id;all.push(m)}};
+  if(S.series.bbl)await take(S.series.bbl,true);
+  for(const t of S.series.tests)await take(t,false);
+  const now=Date.now();
+  for(const m of all){const st=Date.parse((m.dateTimeGMT||'')+'Z');if(!m.matchEnded&&!m.matchStarted&&st<now)m.matchStarted=true;m._st=st;
+    const c=S.cards[m.id];if(c){m.status=c.status||m.status;if(c.matchEnded)m.matchEnded=true}}
+  /* Keep what matters now: live games, results from the last 2 days, and games in the next 3 days */
+  let keep=all.filter(m=>isLive(m)||(m.matchEnded&&now-m._st<(m._bbl?2:7)*864e5)||(!m.matchStarted&&m._st-now<3*864e5));
+  if(!keep.length)keep=all.filter(m=>!m.matchStarted).sort((a,b)=>a._st-b._st).slice(0,2);
+  S.feedNames=[S.series.bbl?.name,...S.series.tests.map(t=>t.name)].filter(Boolean);S.feedCount=all.length;
+  S.matches=sortMatches(keep);
   S.listAt=Date.now();store.set('matches',S.matches);store.set('listAt',S.listAt);
 }
 async function loadCard(id){
   const d=await api('match_scorecard',{id});
   d._at=Date.now();S.cards[id]=d;
+  const m=S.matches.find(x=>x.id===id);if(m){if(d.status)m.status=d.status;if(d.matchEnded)m.matchEnded=true;if(d.score&&d.score.length)m.matchStarted=true}
   const keep={};keep[id]=d;store.set('cards',keep);
 }
 async function loadLadder(){
-  let sid=(S.matches.find(isBBL)||{}).series_id;
+  let sid=S.series?.bbl?.id||(S.matches.find(isBBL)||{}).series_id;
   if(!sid){const s=await api('series',{offset:0,search:'Big Bash'});const bbl=(s||[]).filter(x=>!/women/i.test(x.name)).sort((a,b)=>(b.startDate||'').localeCompare(a.startDate||''))[0];sid=bbl&&bbl.id}
   if(!sid)throw new Error('No BBL season found');
   const d=await api('series_points',{id:sid});
@@ -243,7 +266,7 @@ function render(){
   $('demo').innerHTML=S.demo?'<div class="demo">Sample data. Tap the gear and add your free API key for live scores.</div>':'';
   const m=cur();
   $('chips').innerHTML=S.matches.map(x=>{const a=team(x.teams?.[0]),b=team(x.teams?.[1]);return `<button class="chip${x===m?' on':''}" data-id="${esc(x.id)}">${isLive(x)?'<i class="dot"></i>':''}<i class="sw" style="background:${a.col}"></i>${esc(a.code)} v ${esc(b.code)}<i class="sw" style="background:${b.col}"></i>${isBBL(x)?'':' · Test'}</button>`}).join('');
-  if(!m){$('hero').innerHTML='';$('meta').innerHTML=S.err?`<span class="err">${esc(S.err)}</span>`:'';$('main').innerHTML=`<div class="empty">${S.busy?'Loading games…':'No BBL or Test games in Australia right now.'+(S.feedCount!=null?`<br><small>The feed has ${S.feedCount} games worldwide right now.</small><ul style="text-align:left;font-size:12px;margin-top:16px">${(S.feedNames||[]).map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'')}</div>`;return}
+  if(!m){$('hero').innerHTML='';$('meta').innerHTML=S.err?`<span class="err">${esc(S.err)}</span>`:'';$('main').innerHTML=`<div class="empty">${S.busy?'Loading games…':'No BBL or Test games in Australia right now.'+(S.feedCount!=null?`<br><small>Series found: ${S.feedNames&&S.feedNames.length?S.feedNames.map(esc).join(' · '):'none'} (${S.feedCount} games)</small>`:'')}</div>`;return}
   const now=battingNow(m);
   const side=(t,cls)=>{const T=team(t);const inn=teamInnings(m,t);const bat=now&&now.startsWith((t||'').toLowerCase());
     const main=inn.length?inn.map(s=>`${s.r}${s.w<10?'/'+s.w:''}`).join(' &amp; '):(m.matchStarted?'–':'');
